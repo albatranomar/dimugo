@@ -115,7 +115,9 @@ func TestEnvironment(t *testing.T) {
 
 	t.Setenv("HTTPS_PROXY", "http://proxy.example")
 	env, err = Environment(t.Context(), slog.New(slog.DiscardHandler))
-	if err != nil || !slices.Contains(env, "HTTPS_PROXY=http://proxy.example") {
+	// Windows ignores the case of names, and keeps the first spelling it saw.
+	own := func(v string) bool { return strings.EqualFold(v, "HTTPS_PROXY=http://proxy.example") }
+	if err != nil || !slices.ContainsFunc(env, own) {
 		t.Errorf("the user's own proxy is gone: %v", err)
 	}
 }
