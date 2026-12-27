@@ -35,6 +35,7 @@ Commands:
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "dimugo:", err)
+		keepWindowOpen()
 		os.Exit(1)
 	}
 }

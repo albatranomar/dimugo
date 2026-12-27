@@ -76,7 +76,33 @@ docker compose up -d
 ```
 
 <details>
-<summary><b>Without Docker</b>, on Linux, macOS or Windows</summary>
+<summary><b>Windows, without Docker</b></summary>
+
+1. Download the file ending in `windows_amd64.zip` from the
+   [releases](../../releases), right-click it and select **Extract All**.
+2. In the new folder, copy `dimugo.example.toml` and name the copy
+   `dimugo.toml`. Open it with Notepad, put your token between the quotes after
+   `token =`, and save it.
+3. Right-click an empty part of the folder, select **Open in Terminal**, and
+   download the programs the bot needs. You do this only once:
+
+   ```powershell
+   .\dimugo.exe tools install
+   ```
+
+4. Double-click `dimugo.exe` to start the bot. It runs until you close its
+   window.
+
+If Windows says it protected your PC, select **More info**, then **Run anyway**.
+It says so because the program isn't signed.
+
+YouTube mostly works like this. For other sites, also run
+`winget install Gyan.FFmpeg`, then restart the bot.
+
+</details>
+
+<details>
+<summary><b>Linux or macOS, without Docker</b></summary>
 
 1. Download the archive for your system from the [releases](../../releases) and
    unpack it.
@@ -106,7 +132,8 @@ With Docker, run this in the source folder, and use `image: dimugo` in
 docker build -t dimugo .
 ```
 
-Or with [Go](https://go.dev/dl/), then continue from step 2 of "Without Docker":
+Or with [Go](https://go.dev/dl/), then continue from step 2 for your system
+above:
 
 ```sh
 go build ./cmd/dimugo
