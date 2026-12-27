@@ -1,0 +1,37 @@
+# Copy this file to dimugo.toml and fill in the token. Everything else is
+# optional and shows its default. Each setting can also be given as an
+# environment variable, which wins over this file.
+
+# From https://discord.com/developers/applications. Keep it secret.
+token = ""                 # DISCORD_TOKEN, or DISCORD_TOKEN_FILE with a path
+
+data_dir = "data"          # DIMUGO_DATA_DIR
+log_level = "info"         # DIMUGO_LOG_LEVEL: debug, info, warn or error
+default_volume = 100       # DIMUGO_DEFAULT_VOLUME: 0 to 150
+
+# The most songs in a saved playlist or in favorites, and taken from one link.
+max_playlist = 200         # DIMUGO_MAX_PLAYLIST
+
+# Show Dimugo's faces and colors in messages, in every server. Turn it off for a
+# neutral look, for example if your bot has its own name and picture.
+branding = true            # DIMUGO_BRANDING
+
+# How long to stay in a voice channel with nothing to play, or nobody listening.
+# "0" means forever.
+idle_timeout = "5m"        # DIMUGO_IDLE_TIMEOUT
+alone_timeout = "1m"       # DIMUGO_ALONE_TIMEOUT
+
+# Download the newest yt-dlp into data_dir every day. YouTube changes often, and
+# an old yt-dlp is the usual reason songs stop playing.
+ytdlp_auto_update = true   # DIMUGO_YTDLP_AUTO_UPDATE
+
+# Look once a day whether there is a new version of the bot, and say so in the
+# log and in /settings. It is never installed by itself.
+update_check = true        # DIMUGO_UPDATE_CHECK
+
+# Use specific programs. By default the bot looks in data_dir/bin, then PATH.
+ytdlp_path = ""            # DIMUGO_YTDLP_PATH, which also turns updates off
+ffmpeg_path = ""           # DIMUGO_FFMPEG_PATH
+
+# Register commands only in this server. Useful while developing.
+guild_id = 0               # DIMUGO_GUILD_ID

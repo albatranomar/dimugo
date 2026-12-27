@@ -1,0 +1,13 @@
+services:
+  dimugo:
+    image: ghcr.io/albatranomar/dimugo:latest
+    restart: unless-stopped
+    environment:
+      DISCORD_TOKEN: ${DISCORD_TOKEN:?put DISCORD_TOKEN=... in a file named .env}
+    volumes:
+      - data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  data:
