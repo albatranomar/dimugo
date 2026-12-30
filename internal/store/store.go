@@ -24,11 +24,13 @@ type Settings struct {
 	FairQueue    bool          `json:"fair_queue"`
 	CompactCard  bool          `json:"compact_card"`
 	HideButtons  bool          `json:"hide_buttons"`
-	VoiceStatus  bool          `json:"voice_status"` // show the song under the voice channel's name
+	SeekSeconds  int           `json:"seek_seconds"`      // how far the back and forward buttons jump
+	Buttons      [][]string    `json:"buttons,omitempty"` // names of the player's buttons by row, nil for the default
+	VoiceStatus  bool          `json:"voice_status"`      // show the song under the voice channel's name
 }
 
 // Default returns the settings of a server that hasn't changed any.
-func Default() Settings { return Settings{SkipPercent: 55} }
+func Default() Settings { return Settings{SkipPercent: 55, SeekSeconds: 10} }
 
 type server struct {
 	Settings Settings       `json:"settings"`
