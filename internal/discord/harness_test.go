@@ -209,6 +209,12 @@ func (h *harness) choose(user uint64, kind discord.ComponentType, id string, val
 	return answer
 }
 
+// submit sends the window with the given ID and the text in its field.
+func (h *harness) submit(user uint64, id, field, text string) (string, discord.InteractionResponseType) {
+	h.Helper()
+	return h.send(user, 5, textID, fmt.Sprintf(`{"custom_id":%q,"components":[{"type":18,"id":1,"component":{"type":4,"id":2,"custom_id":%q,"value":%q}}]}`, id, field, text))
+}
+
 func (h *harness) want(answer, text string) {
 	h.Helper()
 	if !strings.Contains(answer, text) {

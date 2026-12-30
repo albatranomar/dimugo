@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/disgoorg/disgo/discord"
 )
 
 func TestVolumeIsKeptForNextTime(t *testing.T) {
@@ -38,4 +40,60 @@ func TestParseSeek(t *testing.T) {
 			t.Errorf("%q: got %v, %v", in, got, err)
 		}
 	}
+}
+
+func TestSeekButtons(t *testing.T) {
+	h := newHarness(t, "")
+	answer, _ := h.click(alice, idForward)
+	h.want(answer, "Nothing is playing")
+	h.play(alice, bob)
+	near := func(want time.Duration) {
+		t.Helper()
+		if got := h.snap().Position; got < want || got > want+5*time.Second {
+			t.Errorf("at %v, want %v", got, want)
+		}
+	}
+
+	for _, id := range []string{idForward, idForward, idForward, idRewind} {
+		if answer, how := h.click(alice, id); how != discord.InteractionResponseTypeDeferredUpdateMessage {
+			t.Errorf("%s: got %v, %s", id, how, answer)
+		}
+	}
+	near(20 * time.Second)
+
+	answer = h.choose(admin, discord.ComponentTypeStringSelectMenu, idLayoutSeek, "30")
+	h.want(answer, `"value":"30","description":"With the back and forward buttons","default":true`)
+	h.click(alice, idForward)
+	near(50 * time.Second)
+	h.want(h.choose(admin, discord.ComponentTypeStringSelectMenu, idLayoutSeek, "31"), "Something went wrong")
+	h.want(h.choose(alice, discord.ComponentTypeStringSelectMenu, idLayoutSeek, "5"), "Only people who can manage")
+
+	answer, how := h.click(alice, idSeek)
+	if how != discord.InteractionResponseTypeModal {
+		t.Errorf("answered with %v", how)
+	}
+	h.want(answer, "Up to 3:00")
+	h.want(answer, idSeekTo+"1")
+	if answer, how := h.submit(alice, idSeekTo+"1", idSeekTime, "1:30"); how != discord.InteractionResponseTypeDeferredUpdateMessage {
+		t.Errorf("got %v, %s", how, answer)
+	}
+	near(90 * time.Second)
+	h.submit(alice, idSeekTo+"1", idSeekTime, "-30")
+	near(60 * time.Second)
+
+	for text, want := range map[string]string{"x": "I don't understand", "4:00": "past the end"} {
+		answer, _ := h.submit(alice, idSeekTo+"1", idSeekTime, text)
+		h.want(answer, want)
+	}
+	answer, _ = h.submit(alice, idSeekTo+"9", idSeekTime, "1:00")
+	h.want(answer, "already over")
+	for _, id := range []string{idRewind, idSeek} {
+		answer, _ := h.click(bob, id)
+		h.want(answer, "Only a DJ or the person")
+	}
+	answer, _ = h.submit(bob, idSeekTo+"1", idSeekTime, "0")
+	h.want(answer, "Only a DJ or the person")
+	answer, _ = h.click(elsewhere, idForward)
+	h.want(answer, "Join")
+	near(60 * time.Second)
 }

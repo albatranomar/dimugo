@@ -12,7 +12,7 @@ import (
 
 func TestPlayerCard(t *testing.T) {
 	s := player.Snapshot{State: player.Paused, Current: song(1), Volume: 0, Position: 90 * time.Second, Queue: []source.Track{song(2)}}
-	got := render(t, testTheme(t).playerCard(s, cardOptions{Buttons: true, Art: artwork.Art{URL: "https://i.example/big.jpg", Color: 0x123456}}))
+	got := render(t, testTheme(t).playerCard(s, cardOptions{Buttons: defaultLayout, Art: artwork.Art{URL: "https://i.example/big.jpg", Color: 0x123456}}))
 	for _, want := range []string{"Paused", iconPrefix + "play", "[Song 1](https://yt.example/1)", "Requested by \\u003c@42\\u003e", "1:30 \\u003c:dimugo1_bar_start_full:", "\\u003e 3:00", "Next: Song 2", "https://i.example/big.jpg", `"accent_color":1193046`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("card lacks %q:\n%s", want, got)

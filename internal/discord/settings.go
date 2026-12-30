@@ -17,6 +17,7 @@ import (
 
 // Paths of buttons and menus, used as their custom IDs.
 const (
+	idSettings  = "/settings/show"
 	idSetDJ     = "/settings/dj"
 	idSetText   = "/settings/text"
 	idSetVoice  = "/settings/voice"
@@ -43,6 +44,8 @@ func settingsCommand() discord.ApplicationCommandCreate {
 
 func (b *Bot) settingsRoutes(r handler.Router) {
 	r.SlashCommand("/settings", b.onSettings)
+	r.ButtonComponent(idSettings, b.onBackToSettings)
+	b.layoutRoutes(r)
 
 	r.SelectMenuComponent(idSetDJ, b.onSetDJ)
 	r.SelectMenuComponent(idSetText, b.onSetTextChannel)
@@ -59,6 +62,17 @@ func (b *Bot) onSettings(_ discord.SlashCommandInteractionData, e *handler.Comma
 	return e.CreateMessage(b.theme().settingsCard(guild, b.settings(guild), mayShowStatus(e.AppPermissions()), b.updates.Newer()).AddFlags(discord.MessageFlagEphemeral))
 }
 
+func (b *Bot) onBackToSettings(_ discord.ButtonInteractionData, e *handler.ComponentEvent) error {
+	if err := needManager(e); err != nil {
+		return err
+	}
+	return b.showSettings(e, b.settings(*e.GuildID()))
+}
+
+func (b *Bot) showSettings(e *handler.ComponentEvent, s store.Settings) error {
+	return e.UpdateMessage(edit(b.theme().settingsCard(*e.GuildID(), s, mayShowStatus(e.AppPermissions()), b.updates.Newer())))
+}
+
 func needManager(a actor) error {
 	if !isManager(a.Member()) {
 		return userError("Only people who can manage this server can change its settings.")
@@ -66,22 +80,30 @@ func needManager(a actor) error {
 	return nil
 }
 
-// changeSettings saves a change, applies it to the music that is playing, and
-// shows the new settings.
+// changeSettings saves a change and shows the new settings.
 func (b *Bot) changeSettings(e *handler.ComponentEvent, change func(*store.Settings)) error {
-	if err := needManager(e); err != nil {
-		return err
-	}
-	guild := *e.GuildID()
-	settings, err := b.store.Update(uint64(guild), change)
+	settings, err := b.saveSettings(e, change)
 	if err != nil {
 		return err
+	}
+	return b.showSettings(e, settings)
+}
+
+// saveSettings saves a change and applies it to the music that is playing.
+func (b *Bot) saveSettings(a actor, change func(*store.Settings)) (store.Settings, error) {
+	if err := needManager(a); err != nil {
+		return store.Settings{}, err
+	}
+	guild := *a.GuildID()
+	settings, err := b.store.Update(uint64(guild), change)
+	if err != nil {
+		return settings, err
 	}
 	if s := b.session(guild); s != nil {
 		_ = s.player.SetFair(settings.FairQueue) // fails only if it just stopped
 		s.markChanged()
 	}
-	return e.UpdateMessage(edit(b.theme().settingsCard(guild, settings, mayShowStatus(e.AppPermissions()), b.updates.Newer())))
+	return settings, nil
 }
 
 // mayShowStatus reports whether the bot may change voice channel statuses.
@@ -241,6 +263,7 @@ func (th theme) settingsCard(guild snowflake.ID, s store.Settings, mayShowStatus
 			toggle("Player buttons", toggleButtons, !s.HideButtons),
 			toggle("Channel status", toggleStatus, s.VoiceStatus),
 		),
+		discord.NewActionRow(discord.NewSecondaryButton("Arrange player buttons", idLayout)),
 	).WithAccentColor(th.accent))
 }
 
