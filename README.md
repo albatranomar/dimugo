@@ -163,7 +163,7 @@ Join a voice channel and type `/play` with the name of a song.
 | `/playlist add` | Adds a song, or a whole YouTube or SoundCloud playlist, to a playlist |
 | `/playlist delete` | Deletes a playlist you made |
 | `/skip` | Skips your own song, or votes to skip someone else's |
-| `/seek` | Jumps to a time in your own song, such as `1:30`, or by seconds with `+30` and `-10` |
+| `/seek` | Jumps to a time in your own song, such as `1:30`, or by seconds with `+30` and `-10`. The player has buttons for it too. |
 | `/remove` | Takes your songs out of the queue |
 | `/shuffle` | Shuffles your songs in the queue |
 
@@ -196,6 +196,7 @@ Join a voice channel and type `/play` with the name of a song.
 | **Compact player:** a smaller player, without the cover | Off |
 | **Player buttons** | On |
 | **Channel status:** shows the song under the voice channel's name | Off |
+| **Arrange player buttons:** which buttons the player has, where, and how far back and forward jump | All of them, 10 seconds |
 
 ## Bot settings
 
