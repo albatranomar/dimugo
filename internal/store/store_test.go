@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -33,10 +34,12 @@ func write(t *testing.T, dir, data string) {
 func TestSettingsSurviveARestart(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "data")
 	s := open(t, dir)
-	if got := s.Settings(1); got != Default() {
+	if got := s.Settings(1); !reflect.DeepEqual(got, Default()) {
 		t.Errorf("new server has %+v", got)
 	}
-	want, err := s.Update(1, func(s *Settings) { s.DJRole, s.FairQueue, s.Volume = 7, true, new(0) })
+	want, err := s.Update(1, func(s *Settings) {
+		s.DJRole, s.FairQueue, s.Volume, s.Buttons = 7, true, new(0), [][]string{{"pause"}, {"stop"}}
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,10 +49,10 @@ func TestSettingsSurviveARestart(t *testing.T) {
 		t.Errorf("volume = %v, want 0", got.Volume)
 	}
 	got.Volume = want.Volume
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
-	if s.Settings(2) != Default() {
+	if !reflect.DeepEqual(s.Settings(2), Default()) {
 		t.Error("another server was changed")
 	}
 	if left, _ := filepath.Glob(filepath.Join(dir, "*", "*.tmp")); len(left) != 0 {

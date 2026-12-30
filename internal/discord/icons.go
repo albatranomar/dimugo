@@ -26,7 +26,9 @@ type icons map[string]discord.Emoji
 
 var plainIcons = map[string]string{
 	"previous": "⏮️", "pause": "⏸️", "play": "▶️", "next": "⏭️", "stop": "⏹️",
-	"shuffle": "🔀", "repeat": "🔁", "repeat_one": "🔂",
+	"rewind_5": "⏪", "rewind_10": "⏪", "rewind_15": "⏪", "rewind_30": "⏪", "rewind_60": "⏪",
+	"forward_5": "⏩", "forward_10": "⏩", "forward_15": "⏩", "forward_30": "⏩", "forward_60": "⏩",
+	"seek": "🕒", "shuffle": "🔀", "repeat": "🔁", "repeat_one": "🔂",
 	"quieter": "🔉", "louder": "🔊", "queue": "📜", "favorite": "🤍",
 }
 

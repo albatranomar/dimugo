@@ -70,7 +70,10 @@ func (b *Bot) runCard(s *guildSession) {
 			thumbnail = t
 			go b.findArt(ctx, t, found)
 		}
-		options := cardOptions{Buttons: !settings.HideButtons, Compact: settings.CompactCard, Art: s.artwork()}
+		options := cardOptions{Compact: settings.CompactCard, Art: s.artwork()}
+		if !settings.HideButtons {
+			options.Buttons, options.SeekSeconds = layoutOf(settings), seekSeconds(settings)
+		}
 		options.Votes, options.Needed = b.skipVotes(s, snap.Played)
 		msg := b.theme().playerCard(snap, options)
 		if card != 0 && snap.Played != song && snap.State != player.Idle {
@@ -134,7 +137,8 @@ func (b *Bot) remove(s *guildSession, card snowflake.ID) {
 }
 
 type cardOptions struct {
-	Buttons       bool
+	Buttons       layout // nil for none
+	SeekSeconds   int    // for the back and forward buttons
 	Compact       bool
 	Art           artwork.Art
 	Votes, Needed int // to skip the song
@@ -192,10 +196,7 @@ func (th theme) playerCard(s player.Snapshot, o cardOptions) discord.MessageCrea
 		}
 		c = c.AddComponents(discord.NewTextDisplay(progress(s, th.icons) + "\n" + status + voteLine(o)))
 	}
-	if o.Buttons {
-		c = c.AddComponents(playerButtons(s, th.icons)...)
-	}
-	return message(c)
+	return message(c.AddComponents(o.Buttons.rows(s, th.icons, o.SeekSeconds)...))
 }
 
 func voteLine(o cardOptions) string {
@@ -203,39 +204,6 @@ func voteLine(o cardOptions) string {
 		return ""
 	}
 	return fmt.Sprintf("\n-# %d of %s to skip", o.Votes, plural(o.Needed, "vote"))
-}
-
-func playerButtons(s player.Snapshot, i icons) []discord.ContainerSubComponent {
-	button := func(icon, id string) discord.ButtonComponent {
-		return discord.NewSecondaryButton("", id).WithEmoji(i.button(icon))
-	}
-	pause := button("pause", idPause)
-	if s.State == player.Paused {
-		pause = button("play", idPause).WithStyle(discord.ButtonStylePrimary)
-	}
-	repeat := button("repeat", idRepeat)
-	switch s.Repeat {
-	case player.RepeatAll:
-		repeat = repeat.WithStyle(discord.ButtonStylePrimary)
-	case player.RepeatOne:
-		repeat = button("repeat_one", idRepeat).WithStyle(discord.ButtonStylePrimary)
-	}
-	return []discord.ContainerSubComponent{
-		discord.NewActionRow(
-			button("shuffle", idShuffle).WithDisabled(len(s.Queue) < 2),
-			button("previous", idPrevious),
-			pause.WithDisabled(s.State == player.Loading),
-			button("next", idSkip),
-			repeat,
-		),
-		discord.NewActionRow(
-			button("quieter", idVolumeDown).WithDisabled(s.Volume == 0),
-			button("louder", idVolumeUp).WithDisabled(s.Volume == player.MaxVolume),
-			button("queue", idShowQueue),
-			button("favorite", idFavorite),
-			button("stop", idStop),
-		),
-	}
 }
 
 func progress(s player.Snapshot, i icons) string {

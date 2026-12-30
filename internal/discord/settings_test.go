@@ -1,6 +1,7 @@
 package discord
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -27,8 +28,8 @@ func TestSettingsPanel(t *testing.T) {
 			t.Errorf("%s answered with %v", name, how)
 		}
 	}
-	want := store.Settings{DJRole: 400, TextChannel: 201, VoiceChannel: 301, SkipPercent: 75, FairQueue: true, CompactCard: true, HideButtons: true, VoiceStatus: true}
-	if got := h.bot.settings(guildID); got != want {
+	want := store.Settings{DJRole: 400, TextChannel: 201, VoiceChannel: 301, SkipPercent: 75, SeekSeconds: 10, FairQueue: true, CompactCard: true, HideButtons: true, VoiceStatus: true}
+	if got := h.bot.settings(guildID); !reflect.DeepEqual(got, want) {
 		t.Errorf("got  %+v\nwant %+v", got, want)
 	}
 	if got := queued(h.snap()); got != "243" {

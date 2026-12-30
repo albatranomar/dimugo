@@ -26,6 +26,11 @@ const (
 	idVolumeDown = "/player/volume/down"
 	idVolumeUp   = "/player/volume/up"
 	idRepeat     = "/player/repeat"
+	idRewind     = "/player/rewind"
+	idForward    = "/player/forward"
+	idSeek       = "/player/seek"
+	idSeekTo     = "/player/seek/" // followed by Snapshot.Played of the song it is for
+	idSeekTime   = "time"          // the text field in that window
 )
 
 var playbackCommands = []discord.ApplicationCommandCreate{
@@ -65,6 +70,10 @@ func (b *Bot) playbackRoutes(r handler.Router) {
 	r.ButtonComponent(idVolumeDown, b.djButton(func(s *guildSession) error { return b.addVolume(s, -volumeStep) }))
 	r.ButtonComponent(idVolumeUp, b.djButton(func(s *guildSession) error { return b.addVolume(s, volumeStep) }))
 	r.ButtonComponent(idRepeat, b.djButton(b.cycleRepeat))
+	r.ButtonComponent(idRewind, b.seekButton(-1))
+	r.ButtonComponent(idForward, b.seekButton(1))
+	r.ButtonComponent(idSeek, b.onSeekButton)
+	r.Modal(idSeekTo+"{song}", b.onSeekTo)
 }
 
 // djButton makes a button for DJs. The card shows what it did.
@@ -166,25 +175,93 @@ func (b *Bot) onSeek(data discord.SlashCommandInteractionData, e *handler.Comman
 	if err != nil {
 		return err
 	}
-	s, err := b.controlled(e)
+	s, snap, err := b.seekable(e)
 	if err != nil {
 		return err
 	}
-	snap, err := s.player.Snapshot()
-	if err != nil {
-		return err
-	}
-	if snap.State != player.Idle && snap.Current.Requester != uint64(e.User().ID) && !b.isDJ(e) {
-		return userError("Only a DJ or the person who asked for this song can do that.")
-	}
-	at, err := s.player.Seek(to, relative)
-	if errors.Is(err, player.ErrPosition) {
-		return userErrorf("That is past the end of the song, which is %s long.", length(snap.Current))
-	}
+	at, err := seek(s, snap, to, relative)
 	if err != nil {
 		return err
 	}
 	return e.CreateMessage(b.theme().notice("Jumped to " + clock(at) + "."))
+}
+
+// seekable returns the session and song that someone may jump around in.
+func (b *Bot) seekable(a actor) (*guildSession, player.Snapshot, error) {
+	s, err := b.controlled(a)
+	if err != nil {
+		return nil, player.Snapshot{}, err
+	}
+	snap, err := s.player.Snapshot()
+	switch {
+	case err != nil:
+		return nil, snap, err
+	case snap.State == player.Idle:
+		return nil, snap, player.ErrNothingPlaying
+	case snap.Current.Requester != uint64(a.User().ID) && !b.isDJ(a):
+		return nil, snap, userError("Only a DJ or the person who asked for this song can do that.")
+	case snap.Current.Live || snap.Current.Duration <= 0:
+		return nil, snap, player.ErrNotSeekable
+	}
+	return s, snap, nil
+}
+
+func seek(s *guildSession, snap player.Snapshot, to time.Duration, relative bool) (at time.Duration, err error) {
+	at, err = s.player.Seek(to, relative)
+	if errors.Is(err, player.ErrPosition) {
+		return 0, userErrorf("That is past the end of the song, which is %s long.", length(snap.Current))
+	}
+	return at, err
+}
+
+// seekButton makes a button that jumps ahead, or back if direction is -1.
+func (b *Bot) seekButton(direction time.Duration) handler.ButtonComponentHandler {
+	return func(_ discord.ButtonInteractionData, e *handler.ComponentEvent) error {
+		s, snap, err := b.seekable(e)
+		if err != nil {
+			return err
+		}
+		by := time.Duration(seekSeconds(b.settings(s.guild))) * time.Second
+		if _, err := seek(s, snap, direction*by, true); err != nil {
+			return err
+		}
+		return e.DeferUpdateMessage()
+	}
+}
+
+// onSeekButton opens a window that asks for a time.
+func (b *Bot) onSeekButton(_ discord.ButtonInteractionData, e *handler.ComponentEvent) error {
+	_, snap, err := b.seekable(e)
+	if err != nil {
+		return err
+	}
+	return e.Modal(discord.ModalCreate{
+		CustomID: idSeekTo + strconv.Itoa(snap.Played),
+		Title:    "Jump to a time",
+		Components: []discord.LayoutComponent{
+			discord.NewLabel("Time", discord.NewShortTextInput(idSeekTime).WithPlaceholder(clock(snap.Position)).WithRequired(true).WithMaxLength(20)).
+				WithDescription(fmt.Sprintf("Up to %s. Use +30 or -10 to jump by seconds.", length(snap.Current))),
+		},
+	})
+}
+
+// onSeekTo jumps to the time given in that window.
+func (b *Bot) onSeekTo(e *handler.ModalEvent) error {
+	to, relative, err := parseSeek(e.Data.Text(idSeekTime))
+	if err != nil {
+		return err
+	}
+	s, snap, err := b.seekable(e)
+	if err != nil {
+		return err
+	}
+	if e.Vars["song"] != strconv.Itoa(snap.Played) {
+		return userError("That song is already over.")
+	}
+	if _, err := seek(s, snap, to, relative); err != nil {
+		return err
+	}
+	return e.DeferUpdateMessage()
 }
 
 // parseSeek reads times such as 1:30, 90 and 1m30s. A sign makes them relative.
